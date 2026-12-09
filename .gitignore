@@ -1,0 +1,10 @@
+# Credenciales: nunca subir al repositorio
+certs/
+*.pem
+*.key
+*.crt
+.env
+
+# Python
+__pycache__/
+*.pyc
