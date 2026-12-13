@@ -150,6 +150,5 @@ def main():
         w.writerows(filas)
     print(f"Detalle por prueba guardado en {salida}")
 
-
 if __name__ == "__main__":
     main()
