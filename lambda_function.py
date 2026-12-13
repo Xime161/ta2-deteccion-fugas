@@ -9,25 +9,24 @@ La regla de IoT Core envia cada medicion a esta funcion. La funcion:
 No repite la alerta mientras el nodo siga en anomalia.
 """
 
-import os
-import time
-from decimal import Decimal
+import os #controlar archivos de mi computadora
+import time #funciones de tiempo
+from decimal import Decimal #para DynamoDB
 
-import boto3
-from boto3.dynamodb.conditions import Key
+import boto3 #libreria Amazon AWS
+from boto3.dynamodb.conditions import Key 
 
-dynamodb = boto3.resource("dynamodb")
-t_mediciones = dynamodb.Table(os.environ.get("TABLA_MEDICIONES", "Mediciones_g9"))
-t_alertas = dynamodb.Table(os.environ.get("TABLA_ALERTAS", "Alertas_g9"))
+dynamodb = boto3.resource("dynamodb") #conexion con DynamoDB
+t_mediciones = dynamodb.Table(os.environ.get("TABLA_MEDICIONES", "Mediciones_g9")) #si no existe TABLA_MEDICIONES en Lambda, asume Mediciones_g9 por defecto
+t_alertas = dynamodb.Table(os.environ.get("TABLA_ALERTAS", "Alertas_g9")) #si no existe TABLA_ALERTAS si no Alertas_g9
 
-UMBRAL_PRESION = Decimal(os.environ.get("UMBRAL_PRESION", "3.0"))  # bar
-MEDICIONES_CONSECUTIVAS = 3
-VENTANA = 40  # ultimas mediciones del sector que se revisan
+UMBRAL_PRESION = Decimal(os.environ.get("UMBRAL_PRESION", "3.0"))  # bar, si no existe UMBRAL_PRESION, asume 3.0
+MEDICIONES_CONSECUTIVAS = 3 #medidas seguidas por debajo del umbral para que haya fuga
+VENTANA = 40  #ultimas mediciones del sector que se revisan
 
 
-def es_anomala(item):
-    return item["presion_bar"] < UMBRAL_PRESION
-
+def es_anomala(item): 
+    return item["presion_bar"] < UMBRAL_PRESION #True si la medicion esta por debajo del umbral
 
 def lambda_handler(event, context):
     sector = event["sector_id"]
@@ -40,9 +39,9 @@ def lambda_handler(event, context):
         "nodo_id": nodo,
         "presion_bar": Decimal(str(event["presion_bar"])),
     }
-    if "caudal_ls" in event:
-        medicion["caudal_ls"] = Decimal(str(event["caudal_ls"]))
-    t_mediciones.put_item(Item=medicion)
+    if "caudal_ls" in event: #nodo de entrada?
+        medicion["caudal_ls"] = Decimal(str(event["caudal_ls"])) #añade al diccionario de medicion
+    t_mediciones.put_item(Item=medicion) #insertar DynamoDB
 
     # Ultimas mediciones del sector (mas recientes primero), filtradas por nodo
     resp = t_mediciones.query(
