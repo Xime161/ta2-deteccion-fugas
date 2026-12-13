@@ -5,8 +5,6 @@ Simulador de nodos de medicion (TA2 - deteccion de fugas en agua potable).
 - nodo01 es el nodo de entrada: mide presion y caudal. Los demas miden solo presion.
 - Cada nodo publica cada 5 s en el topico fugas/<sector>/<nodo>.
 
-Instalacion:  pip install paho-mqtt
-
 Modos de uso:
 1) Normal (sin fuga):
      python simulador_nodos.py
@@ -21,16 +19,16 @@ Modos de uso:
    Duracion aproximada: 35 s por prueba (100 pruebas = poco mas de 1 hora).
 """
 
-import argparse
-import csv
-import json
-import random
-import ssl
+import argparse #leer lo que se escribe en terminal
+import csv #leer archivos .csv
+import json #convierte a texto en formato json (MQTT)
+import random #generar numeros al azar
+import ssl #seguridad de conexion para AWS IoT Core
 import time
 
-import paho.mqtt.client as mqtt
+import paho.mqtt.client as mqtt #escribir en un topico
 
-# ---------------- Configuracion ----------------
+#Configuracion
 ENDPOINT = "a2fgsiwcxlu3cn-ats.iot.eu-central-1.amazonaws.com"
 PUERTO = 8883
 CERT = "certs/certificado.pem.crt"
@@ -38,33 +36,30 @@ CLAVE = "certs/clave_privada.pem.key"
 CA = "certs/AmazonRootCA1.pem"
 
 SECTOR = "sector01"
-NUM_NODOS = 8              # entre 6 y 10 segun el escenario
-PERIODO_S = 5              # segundos entre mediciones de un mismo nodo
-ESPACIO_NODOS_S = 0.2      # separa publicaciones para que cada timestamp sea unico
+NUM_NODOS = 8 #entre 6 y 10 segun el escenario
+PERIODO_S = 5 #segundos entre mediciones de un mismo nodo
+ESPACIO_NODOS_S = 0.2 #separa publicaciones para que cada timestamp sea unico
 
-# Valores simulados (hay que calibrarlos con datos reales)
-PRESION_NORMAL = 3.5       # bar
-CAIDA_PRESION_FUGA = 1.0   # bar menos en el nodo con fuga
-CAIDA_PRESION_VECINOS = 0.3  # bar menos en los demas nodos
-CAUDAL_NORMAL = 12.0       # L/s en la entrada
-AUMENTO_CAUDAL_FUGA = 4.0  # L/s mas en la entrada
+#Valores simulados
+PRESION_NORMAL = 3.5 #presion tipica cuando todo esta bien
+CAIDA_PRESION_FUGA = 1.0 #cuanto baja en el que tiene fuga
+CAIDA_PRESION_VECINOS = 0.3 #cuanto baja en nodos cercanos
+CAUDAL_NORMAL = 12.0       
+AUMENTO_CAUDAL_FUGA = 4.0 #sube cuando fuga
 
-# Modo de pruebas automaticas
-CICLOS_FUGA = 4            # ciclos (de 5 s) con la fuga activa en cada prueba
-CICLOS_RECUPERACION = 3    # ciclos sin fuga entre pruebas
-PROB_PICO = 0.03           # probabilidad de un pico transitorio aislado por medicion sin fuga
-PRESION_PICO = 2.4         # bar durante un pico (una sola medicion)
-# -----------------------------------------------
-
+#Modo de pruebas automaticas
+CICLOS_FUGA = 4 #ciclos de 5s que se mantiene cada fuga
+CICLOS_RECUPERACION = 3 #ciclos sin fuga entre pruebas
+PROB_PICO = 0.03 #probabilidad de un pico transitorio aislado por medicion sin fuga
+PRESION_PICO = 2.4 #bar minimo durante un pico (una sola medicion)
 
 def crear_cliente():
     try:
         cliente = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id="simulador_nodos_g9")
-    except AttributeError:  # paho-mqtt 1.x
+    except AttributeError:  #paho-mqtt 1.x
         cliente = mqtt.Client(client_id="simulador_nodos_g9")
     cliente.tls_set(ca_certs=CA, certfile=CERT, keyfile=CLAVE, tls_version=ssl.PROTOCOL_TLSv1_2)
     return cliente
-
 
 def medicion(nodo_idx, nodo_id, fuga_activa, nodo_fuga, picos_on, contador):
     presion = random.gauss(PRESION_NORMAL, 0.05)
@@ -74,21 +69,19 @@ def medicion(nodo_idx, nodo_id, fuga_activa, nodo_fuga, picos_on, contador):
         if caudal is not None:
             caudal += AUMENTO_CAUDAL_FUGA
     elif picos_on and random.random() < PROB_PICO:
-        presion = random.gauss(PRESION_PICO, 0.05)  # pico transitorio de una sola medicion
+        presion = random.gauss(PRESION_PICO, 0.05)  #pico transitorio de una sola medicion
         contador["picos"] += 1
     datos = {
         "sector_id": SECTOR,
         "nodo_id": nodo_id,
-        "timestamp": int(time.time() * 1000),  # milisegundos (tipo Numero en DynamoDB)
+        "timestamp": int(time.time() * 1000),  #milisegundos (tipo Numero en DynamoDB)
         "presion_bar": round(presion, 3),
     }
     if caudal is not None:
         datos["caudal_ls"] = round(caudal, 3)
     return datos
 
-
 def publicar_ciclo(cliente, nodo_fuga, fuga_activa, picos_on, contador, imprimir):
-    """Publica una medicion de cada nodo. Devuelve {nodo_id: timestamp}."""
     marcas = {}
     inicio = time.time()
     for i in range(1, NUM_NODOS + 1):
@@ -103,7 +96,6 @@ def publicar_ciclo(cliente, nodo_fuga, fuga_activa, picos_on, contador, imprimir
     if resto > 0:
         time.sleep(resto)
     return marcas
-
 
 def modo_normal(cliente, fuga, inicio_fuga):
     t0 = time.time()
@@ -123,7 +115,7 @@ def modo_pruebas(cliente, n_pruebas, calma_min, ruta_csv):
     realizadas = 0
     nodos = [f"nodo{i:02d}" for i in range(1, NUM_NODOS + 1)]
 
-    # Secuencia de nodos: rondas aleatorias para que todos reciban fugas por igual
+    #Secuencia de nodos: rondas aleatorias para que todos reciban fugas por igual
     secuencia = []
     while len(secuencia) < n_pruebas:
         ronda = nodos[:]
@@ -140,7 +132,7 @@ def modo_pruebas(cliente, n_pruebas, calma_min, ruta_csv):
             escritor = csv.writer(f)
             escritor.writerow(["prueba", "nodo_id", "inicio_ms", "fin_ms"])
 
-            # Fase de calma: sin fuga, con picos transitorios aislados
+            #Fase de calma: sin fuga, con picos transitorios aislados
             ciclos_calma = int(calma_min * 60 / PERIODO_S)
             print(f"Fase de calma: {ciclos_calma} ciclos sin fuga...")
             for _ in range(ciclos_calma):
@@ -199,7 +191,6 @@ def main():
     finally:
         cliente.loop_stop()
         cliente.disconnect()
-
 
 if __name__ == "__main__":
     main()
