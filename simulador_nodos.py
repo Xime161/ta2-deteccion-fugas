@@ -29,7 +29,7 @@ import time
 import paho.mqtt.client as mqtt #escribir en un topico
 
 #Configuracion
-ENDPOINT = "a2fgsiwcxlu3cn-ats.iot.eu-central-1.amazonaws.com"
+ENDPOINT = "<punto-de-enlace>-ats.iot.eu-central-1.amazonaws.com"  # completar con el de tu cuenta
 PUERTO = 8883
 CERT = "certs/certificado.pem.crt"
 CLAVE = "certs/clave_privada.pem.key"
@@ -191,6 +191,7 @@ def main():
     finally:
         cliente.loop_stop()
         cliente.disconnect()
+
 
 if __name__ == "__main__":
     main()

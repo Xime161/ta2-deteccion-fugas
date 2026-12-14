@@ -1,0 +1,32 @@
+QA-1: prueba de extremo a extremo con el panel real G9
+
+1. Extraer estos archivos en la carpeta donde se descomprimio ta2.zip.
+   Deben quedar junto a simulador_nodos.py y certs/. No reemplazar certificados.
+2. Cerrar otros simuladores. Activar la hora automatica de Windows y sincronizarla.
+3. Ejecutar INICIAR_QA1.bat y seleccionar 10.
+4. El navegador abre panel_g9_qa1.html, copia de tu panel original con tres
+   atributos HTML invisibles para identificar las filas sin ambiguedad.
+5. Iniciar sesion como operador1. Verificar que los umbrales sean 3 bar y 14 L/s.
+   El programa arranca cuando el panel esta conectado y cumple estas condiciones.
+   Mantener navegador visible, sin minimizar, sin desplazarse y sin cerrar sesion.
+6. Al terminar, enviar la carpeta nueva qa1_FECHA_HORA. No enviar certs/.
+
+Para la validacion formal, ejecutar dos lotes nuevos de 50, en las mismas
+condiciones, separados del piloto. Se recomienda separar los lotes para evitar
+que expire el token de Cognito durante una corrida de aproximadamente una hora.
+Los 100 eventos completos se evaluan juntos: al menos 95 deben aparecer en <=60 s.
+No seleccionar solo los exitosos; conservar los fallos y los lotes completos.
+
+Medicion: desde la primera lectura realmente anomala de cada fuga inyectada
+(presion en el nodo objetivo o caudal en nodo01) hasta la primera observacion
+verificada de la fila correspondiente en el panel visible. Se asocia por marcas
+exactas de las lecturas y de la alerta, no por coincidencia aproximada de horas.
+El panel conserva sus consultas cada 2 segundos; el observador comprueba la fila
+cada 200 ms aproximadamente. Esta es una cota observada de la aparicion de la fila,
+no una medicion del instante de pintado de pixeles. La latencia usa el reloj local.
+
+Archivos de salida: qa1_resultados.csv, qa1_resumen.txt, eventos.jsonl,
+visualizaciones.jsonl, alertas_api.json, errores_api.json.
+No se modifica AWS, el panel original ni los CSV anteriores. Solo se publican
+mediciones de prueba como con el simulador existente. Se deshabilita el modo demo
+para la corrida real. El codigo no guarda credenciales ni tokens.

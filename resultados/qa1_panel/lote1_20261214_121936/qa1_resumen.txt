@@ -1,0 +1,5 @@
+Eventos ejecutados: 50 de 50
+Visualizaciones verificadas: 50
+En <=60 s: 50/50
+LOTE PARCIAL: NO VALIDA POR SI SOLO 100 EVENTOS
+Min: 7.084 s | Mediana: 11.339 s | Max: 12.340 s | Promedio: 11.344 s

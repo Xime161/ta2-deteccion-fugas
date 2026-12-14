@@ -1,0 +1,6 @@
+t0_ms=1796766169116
+fin_ms=1796769789462
+pruebas_solicitadas=100
+pruebas_realizadas=100
+picos_transitorios=82
+nodos=8
